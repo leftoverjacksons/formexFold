@@ -1,5 +1,5 @@
 // All geometry is in millimetres. The origin is level with the top of the body.
-function wrapGeometry({ width, height, depth, gap, sheet, tab, slot, side }) {
+function wrapGeometry({ width, height, depth, gap, sheet, tab, slot, side, slim = true }) {
   const allowance = 2 * gap + sheet;
   const w = width + allowance, h = height + allowance, d = depth + allowance;
   if (2 * tab >= h || tab >= w)
@@ -7,31 +7,45 @@ function wrapGeometry({ width, height, depth, gap, sheet, tab, slot, side }) {
   if (slot >= Math.min(d, h / 2))
     throw new Error("Reduce the opening width. It must fit inside the side panel and be less than half the wrap height.");
 
-  // The seam tab lies on the back, with two short inner end flaps under the caps.
+  // All tabs land on the back. In slim mode their shared edges meet at 45 degrees.
   const front = tab + d, right = front + w, back = right + d, length = back + w;
   const cap = d + tab, breadth = h + 2 * cap;
-  const bevel = Math.min(tab * .28, w * .1, 2);
+  const bevel = Math.min(tab * .28, w * .1, 2, slim ? (w-tab)/2 : Infinity);
+  const miter = slim ? tab : bevel;
   const inset = Math.min(d * .25, w * .08, 1.5);
-  const seam = `M${tab} ${h} L0 ${h-bevel} V${bevel} L${tab} 0`;
-  const top = `l${bevel} ${-tab} H${right-bevel} L${right} ${-d}`;
-  const bottom = `l${-bevel} ${tab} H${front+bevel} L${front} ${h+d}`;
-  const overlaps = [seam, `M${front} ${-d} ${top}`, `M${right} ${h+d} ${bottom}`].map(path => path + 'Z').join(' ');
+  // Perimeter vertices are shared by the drawing, SVG and DXF. The optional
+  // third coordinate starts the semicircle across the wire slot.
+  const seam = [[tab,h],[0,h-miter],[0,miter],[tab,0]];
+  const top = [[front,-d],[front+miter,-cap],[right-bevel,-cap],[right,-d]];
+  const bottom = [[right,h+d],[right-bevel,h+cap],[front+miter,h+cap],[front,h+d]];
   const notch = (side === 'left' ? tab : right) + d/2;
   const r = slot / 2;
-  const opening = slot ? `H${notch+r} v${-r} a${r} ${r} 0 0 0 ${-slot} 0 v${r}` : '';
-  const outline = [
-    seam, `H${front} V${-d}`, top, `V0 H${back}`,
-    `l${inset} ${-d} H${length-inset} L${length} 0 V${h}`,
-    `l${-inset} ${d} H${back+inset} L${back} ${h}`,
-    side === 'right' ? opening : '', `H${right} v${d}`, bottom,
-    `V${h}`, side === 'left' ? opening : '', 'Z'
-  ].join(' ');
+  const opening = slot ? [[notch+r,h],[notch+r,h-r,r],[notch-r,h-r],[notch-r,h]] : [];
+  const rear = slim ? [[length,0],[length,h]] : [
+    [back,0],[back+inset,-d],[length-inset,-d],[length,0],[length,h],
+    [length-inset,h+d],[back+inset,h+d],[back,h]
+  ];
+  const perimeter = [
+    ...seam,[front,0],...top,[right,0],...rear,
+    ...(side==='right' ? opening : []),[right,h],...bottom,[front,h],
+    ...(side==='left' ? opening : [])
+  ];
+  const outline = closedPath(perimeter);
+  const overlaps = [seam,top,bottom].map(closedPath).join(' ');
   const folds = [
     ...[tab, front, right, back].map(x => [x, 0, x, h]),
     ...[-d, 0, h, h+d].map(y => [front, y, right, y]),
-    ...[0,h].map(y => [back, y, length, y])
   ];
-  return { w,h,d,tab,front,right,back,length,cap,breadth,bevel,inset,notch,slot,side,outline,overlaps,folds };
+  if (!slim) folds.push([back,0,length,0],[back,h,length,h]);
+  return { w,h,d,tab,slim,miter,front,right,back,length,cap,breadth,bevel,inset,notch,slot,side,perimeter,outline,overlaps,folds };
+}
+
+function closedPath(points) {
+  return points.map(([x,y],i)=>{
+    const radius = points[i-1]?.[2];
+    if (radius) return `A${radius} ${radius} 0 0 0 ${x} ${y}`;
+    return `${i?'L':'M'}${x} ${y}`;
+  }).join(' ') + 'Z';
 }
 
 const mm = n => String(Number(n.toFixed(2)));

@@ -1,14 +1,23 @@
 # Formex Fold
 
-A browser-based, single-sheet pouch-cell wrap designer. Edit dimensions in millimetres, inspect the flat pattern or rotate the folded exterior, then print or export a physical-size SVG. All calculations run locally.
+A browser-based, single-sheet pouch-cell wrap designer. Edit dimensions in millimetres, inspect the flat pattern or rotate the folded exterior, then print or export a physical-size SVG or DXF. All calculations run locally.
 
 ## Make a fit sample
 
 1. Measure the complete pack, including seals, insulation and the protection board. Check the cell supplier's maximum envelope, swelling and tolerance requirements.
 2. Set the sheet thickness, clearance on **each** face, tab length and wire exit. The example dimensions are 34.5 × 40 × 4 mm. Sheet gauge (0.25 mm), clearance (0.5 mm), overlap (6 mm) and opening (3 mm) are illustrative.
 3. Print on A4 or US Letter in portrait at **actual size / 100%**, with browser headers and footers off. Disable resizing. Check the 50 mm line and both sides of the 20 mm square with a ruler. Screen zoom does not control physical size.
-4. First cut a paper mock-up on a mat. Use the solid outline for cuts and the dashed lines for folds. Wrap an inert dummy, keeping the printed side outside. Fold the seam onto the back. Fold the short back flaps in, cover them with the front flaps and fold the end tabs onto the back.
+4. First cut a paper mock-up on a mat. Use the solid outline for cuts and the dashed lines for folds. Wrap an inert dummy, keeping the printed side outside. Fold the seam onto the back. Fold the front flaps over the ends and lay their tabs against the back. With **Single-layer edges** enabled (default), the diagonal edges should meet the seam tab. With this option off, fold the short back flaps in first.
 5. Verify the fit, wire routing, strain relief and stack of tabs. Transfer to sheet stock with removable tape in the waste area. Follow the sheet supplier's instructions for cutting and forming. Keep tools, adhesives and cutting operations away from live cells.
+
+## Edge layout and CAD export
+
+**Single-layer edges** keeps the four narrow faces one ply thick by removing the two inner end flaps. The three tabs still overlap the back face, but their 45° miters meet without stacking on each other. The original option has two extra folds and overlapping layers at the corners. Neither layout accounts for local bend buildup. Check the real miters, openings and retention with a dummy pack.
+
+**Export DXF** saves the flat blank at 1:1 in millimetres, even from a zoomed or animated view. The ASCII DXF 2000 file has its origin at the lower-left of the blank bounds. Import at original size and verify the overall dimensions and operation assignments before sending to a cutter.
+
+- **CUT** (red) is one closed polyline. The wire opening, when enabled, uses a circular arc.
+- **FOLD** (blue) contains eight crease lines, or ten for the original layout. The dashed appearance is a linetype. Each crease is a single line. Disable this layer for through-cutting.
 
 ## Model limits
 

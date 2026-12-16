@@ -92,7 +92,7 @@ function playbackControls() {
   if (span.textContent!==label) span.textContent=label;
   progress.value=Math.round(position*1000);
   const step = position<.29?'Fold the sides':position<.525?'Close the back':
-    position<.64?'Overlap the seam':position<.76?'Fold inner flaps':
+    position<.64?'Overlap the seam':(!model?.slim && position<.76)?'Fold inner flaps':
     position<.895?'Cover the ends':position<1?'Fold end tabs':'Drag to rotate';
   if (el('step').textContent!==step) el('step').textContent=step;
   progress.setAttribute('aria-valuetext',position===1?'Fully folded':step+', '+Math.round(position*100)+'%');
@@ -157,14 +157,14 @@ function draw() {
 function printLayout(g, values) {
   const rotate = g.breadth>178 && g.breadth<=180 && g.length<=178;
   if(!rotate && (g.length>180||g.breadth>178)) {
-    el('paper').textContent='Template too large for this sheet. Export SVG and use larger paper at 100% scale.';
+    el('paper').textContent='Template too large for this sheet. Export SVG or DXF and use larger paper at 100% scale.';
     return false;
   }
   const art = rotate ? `<svg width="${mm(g.breadth+2)}mm" height="${mm(g.length+2)}mm" viewBox="-1 -1 ${mm(g.breadth+2)} ${mm(g.length+2)}"><g transform="translate(${g.h+g.cap} 0) rotate(90)">${strokes(g)}</g></svg>` : physicalSVG(g);
   el('paper').innerHTML=`
     <h2>Formex Fold &nbsp; / &nbsp; Battery wrap</h2>
     <p>Cell ${values.width} × ${values.height} × ${values.depth} mm &nbsp; · &nbsp; Sheet ${values.sheet} mm &nbsp; · &nbsp; Clearance ${values.gap} mm per side &nbsp; · &nbsp; Tabs ${g.tab} mm</p>
-    <p>Blank ${mm(g.length)} × ${mm(g.breadth)} mm &nbsp; · &nbsp; Wire exit ${g.slot ? g.side+' '+g.slot+' mm':'off'} &nbsp; · &nbsp; <b>Cut solid lines. Fold dashed lines.</b></p>
+    <p>${g.slim?"Single-layer edges":"Original"} · Blank ${mm(g.length)} × ${mm(g.breadth)} mm · Wire exit ${g.slot ? g.side+' '+g.slot+' mm':'off'} &nbsp; · &nbsp; <b>Cut solid lines. Fold dashed lines.</b></p>
     ${art}
     <div class="calibration">
       <svg width="82mm" height="22mm" viewBox="0 0 82 22" fill="none" stroke="black" stroke-width=".2">
@@ -179,7 +179,10 @@ function printLayout(g, values) {
 
 function update() {
   el('opening').disabled=!el('exit').checked;
-  const values={side:form.elements.side.value};
+  const values={side:form.elements.side.value,slim:el('slim').checked};
+  el('closingStep').textContent=values.slim
+    ? 'Fold the front flaps over the ends. Lay both tabs on the back so the diagonal edges meet the seam tab without overlapping. Check for gaps at the corners.'
+    : 'Fold the short back flaps in, then bring the longer front flaps over them and fold the end tabs onto the back.';
   let error='';
   try {
     for (const input of form.querySelectorAll('input[type=number]')) {
@@ -198,12 +201,12 @@ function update() {
   el('error').textContent=error;
   playback.disabled=progress.disabled=!model;
   if (!model) pauseFold();
-  el('save').disabled=!model;
+  el('save').disabled=el('dxf').disabled=!model;
   el('print').disabled=!model;
   if(!model) el('paper').textContent=error;
   const fits=model && printLayout(model,values);
   el('size').innerHTML=model?`Blank size <strong>${mm(model.length)} × ${mm(model.breadth)} mm</strong>`:'';
-  if(model&&!fits) el('size').innerHTML+=' · SVG only';
+  if(model&&!fits) el('size').innerHTML+=' · SVG or DXF only';
   draw();
 }
 
@@ -248,13 +251,15 @@ el('dimensions').onclick=()=>{
 };
 el('guide').onclick=()=>el('instructions').showModal();
 el('close').onclick=()=>el('instructions').close();
-el('save').onclick=()=>{
+function downloadTemplate(format, content, type) {
   const link=document.createElement('a');
-  link.href=URL.createObjectURL(new Blob([physicalSVG(model)],{type:'image/svg+xml'}));
-  link.download=`formex-${mm(model.length)}x${mm(model.breadth)}mm.svg`;
+  link.href=URL.createObjectURL(new Blob([content],{type}));
+  link.download=`formex-${model.slim?'single-edge':'original'}-${mm(model.length)}x${mm(model.breadth)}mm.${format}`;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),5000);
-};
+}
+el('save').onclick=()=>downloadTemplate('svg',physicalSVG(model),'image/svg+xml');
+el('dxf').onclick=()=>downloadTemplate('dxf',physicalDXF(model),'application/dxf');
 el('print').onclick=()=>{
   if(!el('paper').querySelector('svg')) return alert(el('paper').textContent);
   window.print();

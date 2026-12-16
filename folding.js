@@ -8,19 +8,19 @@ function ease(t, start, end) {
 }
 
 function foldPanels(g, t) {
-  const {w,h,d,slot,tab,bevel,inset} = g;
+  const {w,h,d,slot,tab,bevel,inset,miter,slim} = g;
   const X=w/2, Y=h/2, Z=d/2;
   const turn = (from,to) => Math.PI/2 * ease(t,from,to);
   const sides = turn(.045,.285);
   const back = sides + turn(.295,.52);
   const seam = sides + turn(.525,.635);
   const inner = turn(.64,.755);
-  const cap = turn(.76,.89);
+  const cap = turn(slim ? .64 : .76,.89);
   const lip = cap + turn(.895,1);
   const panels = [];
   const add = (name,points,normal,layer=0) => panels.push({name,points,normal,layer});
-  const strip = (point,length,start,end,trim=0) => [
-    point(0,start),point(length,start+trim),point(length,end-trim),point(0,end)
+  const strip = (point,length,start,end,trim=0,otherTrim=trim) => [
+    point(0,start),point(length,start+trim),point(length,end-otherTrim),point(0,end)
   ];
   const normal = (a,sign=1) => [sign*Math.sin(a),0,Math.cos(a)];
   const side = sign => (u,y) => [sign*(X+u*Math.cos(sides)),y,Z-u*Math.sin(sides)];
@@ -45,7 +45,7 @@ function foldPanels(g, t) {
     add(name,points,normal(sides,sign));
   }
   add('back',strip(rear,w,-Y,Y),normal(back));
-  add('seam',strip(wing(-1,seam),tab,-Y,Y,bevel),normal(seam,-1),1);
+  add('seam',strip(wing(-1,seam),tab,-Y,Y,miter),normal(seam,-1),1);
 
   for (const sign of [-1,1]) {
     // The two tapered flaps travel with the back panel until it closes.
@@ -60,10 +60,10 @@ function foldPanels(g, t) {
     };
     const endNormal = a => [0,sign*Math.sin(a),Math.cos(a)];
     const edge=sign<0?'top':'bottom';
-    add(edge+'Inner',strip(under,d,-X,X,inset),
+    if (!slim) add(edge+'Inner',strip(under,d,-X,X,inset),
       [Math.cos(inner)*Math.sin(back),sign*Math.sin(inner),Math.cos(inner)*Math.cos(back)]);
     add(edge+'Cap',strip(end,d,-X,X),endNormal(cap),1);
-    add(edge+'Tab',strip(tabPoint,tab,-X,X,bevel),endNormal(lip),2);
+    add(edge+'Tab',strip(tabPoint,tab,-X,X,miter,bevel),endNormal(lip),2);
   }
   return panels;
 }

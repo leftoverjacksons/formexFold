@@ -7,6 +7,7 @@
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script defer src="geometry.js"></script>
+  <script defer src="dxf.js"></script>
   <script defer src="folding.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -17,7 +18,8 @@
       <span class="tagline">Battery wrap designer</span>
       <nav aria-label="Template actions">
         <button id="guide" class="plain"><i data-icon="book"></i>Fold guide</button>
-        <button id="save"><i data-icon="download"></i><span>Export SVG</span></button>
+        <button id="save" aria-label="Export SVG"><i data-icon="download"></i><span><span class="export-label">Export </span>SVG</span></button>
+        <button id="dxf" aria-label="Export DXF" title="Millimetres · CUT and FOLD layers"><i data-icon="download"></i><span><span class="export-label">Export </span>DXF</span></button>
         <button id="print" class="primary"><i data-icon="printer"></i>Print template</button>
       </nav>
     </div>
@@ -52,6 +54,11 @@
           <label for="tab">Tab overlap</label>
           <button type="button" class="hint" aria-label="About tab overlap" data-help="Length of the side seam and both end tabs that fold onto the back."></button>
           <span class="field"><input type="number" id="tab" min="1" max="50" step=".01" value="6" required>mm</span>
+        </div>
+        <div class="row">
+          <label for="slim">Single-layer edges</label>
+          <button type="button" class="hint" aria-label="About single-layer edges" data-help="Keep all four narrow edges one sheet thick. The tabs meet on the back at 45°. Switch off for the original overlapping end flaps."></button>
+          <input type="checkbox" id="slim" role="switch" checked>
         </div>
       </section>
       <section>
@@ -119,9 +126,10 @@
       <li><strong>Check the measurements.</strong> Include the protection board, seals and insulation. Set the actual sheet gauge and allow for cell tolerances and swelling using the supplier’s data.</li>
       <li><strong>Print on plain paper first.</strong> Use A4 or US Letter, portrait, actual size (100%). Turn off fit to page and browser headers. Measure the 50 mm line and the 20 mm square before cutting.</li>
       <li><strong>Make a paper mock-up.</strong> Cut the solid outline, including the wire slot. Pre-fold the dashed lines. Keep blades and tools away from the cell.</li>
-      <li><strong>Wrap a dummy.</strong> With the printed side facing out, fold the sides around an inert block. Lay the narrow seam tab over the back. Fold the short back flaps in, then bring the longer front flaps over them and fold the end tabs onto the back. Use removable tape for the mock-up.</li>
+      <li><strong>Wrap a dummy.</strong> With the printed side facing out, fold the sides around an inert block. Lay the narrow seam tab over the back. <span id="closingStep"></span> Use removable tape for the mock-up.</li>
       <li><strong>Check before transferring.</strong> Verify bend allowances, tab buildup and wire clearance. Tape the paper to the sheet in the waste area and trace or cut on a mat. Remove paper and tape. Follow the sheet maker’s forming instructions.</li>
     </ol>
+    <p><strong>DXF export.</strong> Import at 1:1 in millimetres. Set only the red CUT layer to cut through. The blue FOLD layer marks crease locations. Confirm the blank dimensions and layer assignments before cutting.</p>
     <p>The model adds twice the clearance and one sheet thickness to each cell dimension. It omits bend radius, compression and extra layers at the seams. In Folded view, pause or scrub through the folds and drag to rotate the model. The animation illustrates the sequence with ideal hinges.</p>
     <p><strong>Safety.</strong> Never cut or crease against a cell. Have the applicable standard, exact material grade and thickness, seams, openings and finished assembly evaluated by a qualified compliance engineer. This template cannot predict thermal runaway containment.</p>
   </dialog>
