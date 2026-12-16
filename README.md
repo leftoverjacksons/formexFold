@@ -20,6 +20,6 @@ The model does not calculate actual bend radii, creasing deformation, seam build
 
 ## Run
 
-Open `index.html` locally or serve this directory with any static file server. For GitHub Pages, deploy from the root of `main`. No build step or runtime dependencies. Run geometry checks with `node --test`.
+Open `index.html` locally or serve this directory with any static file server. The [live designer](https://leftoverjacksons.github.io/formexFold/) deploys from the root of `gh-pages`. After testing changes on `main`, publish that revision with `git push origin main:gh-pages`. No build step or runtime dependencies. Run geometry checks with `node --test`.
 
 Inter is bundled under the [SIL Open Font License](fonts/OFL.txt).
