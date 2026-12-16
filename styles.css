@@ -61,8 +61,13 @@ fieldset:disabled{opacity:.45}
 .toolbar{position:absolute;left:21px;right:21px;top:20px;pointer-events:none}
 .toolbar>*{pointer-events:auto}
 .segmented button{height:33px;padding:0 15px}
-#dimensions,.zoom{background:white;border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 3px #1a3d3210}
-#dimensions{font-size:13px;font-weight:510;height:38px;padding:0 12px}
+#playback,#dimensions,.zoom{background:white;border:1px solid var(--line);border-radius:9px;box-shadow:0 1px 3px #1a3d3210}
+#playback,#dimensions{font-size:13px;font-weight:510;height:38px;padding:0 12px}
+#playback{color:var(--accent);min-width:100px}
+#playback:hover{background:var(--pale)}
+#timeline{position:absolute;bottom:19px;left:24px;width:min(232px,calc(100% - 232px));display:grid;gap:3px}
+#step{color:#48635b;font-size:12px;font-weight:520}
+#progress{width:100%;margin:0;height:20px;accent-color:var(--accent);cursor:pointer}
 #dimensions[aria-pressed=true] i{color:var(--accent)}
 #dimensions[aria-pressed=false]{color:var(--muted);text-decoration:line-through}
 #viewport{position:absolute;inset:0;z-index:-1;overflow:hidden;outline-offset:-4px;touch-action:none;user-select:none}
@@ -135,7 +140,10 @@ dialog p{font-size:13px;color:#53625f;margin-top:12px}
   .toolbar{top:12px;left:10px;right:10px}
   .segmented button,#dimensions{font-size:11.5px;gap:5px;padding:0 8px}
   .segmented button{height:29px}
-  #dimensions{height:35px}
+  #playback,#dimensions{height:35px}
+  #playback{min-width:0;font-size:11.5px;padding:0 8px;gap:5px}
+  #timeline{bottom:9px;left:13px;width:min(200px,calc(100% - 205px));gap:0}
+  #step{font-size:11px}
   #dimensions svg{display:none}
   .zoom{bottom:11px;right:11px;padding:2px}
   #viewNote{bottom:21px;left:13px;font-size:10.5px}

@@ -7,6 +7,7 @@
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="styles.css">
   <script defer src="geometry.js"></script>
+  <script defer src="folding.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -81,6 +82,9 @@
             <button id="flat" aria-pressed="true"><i data-icon="flat"></i>Flat pattern</button>
             <button id="folded" aria-pressed="false"><i data-icon="cube"></i>Folded</button>
           </div>
+          <button id="playback" hidden>
+            <i data-icon="pause"></i><i data-icon="play"></i><i data-icon="reset"></i><span>Replay</span>
+          </button>
           <button id="dimensions" aria-pressed="true"><i data-icon="ruler"></i>Dimensions</button>
         </div>
         <div id="viewport" tabindex="0" aria-label="Template view. Use arrow keys to pan or rotate and Home to reset.">
@@ -91,6 +95,10 @@
           <button id="percent" title="Reset view">100%</button>
           <button id="in" aria-label="Zoom in"><i data-icon="plus"></i></button>
           <button id="fit" aria-label="Fit to view" title="Fit to view"><i data-icon="fit"></i></button>
+        </div>
+        <div id="timeline" hidden>
+          <label id="step" for="progress">Fold the sides</label>
+          <input type="range" id="progress" min="0" max="1000" value="0" aria-label="Folding progress">
         </div>
         <span id="viewNote">All dimensions in mm</span>
         <div id="error" role="alert" hidden></div>
@@ -114,7 +122,7 @@
       <li><strong>Wrap a dummy.</strong> With the printed side facing out, fold the sides around an inert block. Lay the narrow seam tab over the back. Fold the short back flaps in, then bring the longer front flaps over them and fold the end tabs onto the back. Use removable tape for the mock-up.</li>
       <li><strong>Check before transferring.</strong> Verify bend allowances, tab buildup and wire clearance. Tape the paper to the sheet in the waste area and trace or cut on a mat. Remove paper and tape. Follow the sheet maker’s forming instructions.</li>
     </ol>
-    <p>The model adds twice the clearance and one sheet thickness to each cell dimension. It omits bend radius, compression and extra layers at the seams. The folded view illustrates the exterior only.</p>
+    <p>The model adds twice the clearance and one sheet thickness to each cell dimension. It omits bend radius, compression and extra layers at the seams. In Folded view, pause or scrub through the folds and drag to rotate the model. The animation illustrates the sequence with ideal hinges.</p>
     <p><strong>Safety.</strong> Never cut or crease against a cell. Have the applicable standard, exact material grade and thickness, seams, openings and finished assembly evaluated by a qualified compliance engineer. This template cannot predict thermal runaway containment.</p>
   </dialog>
   <article id="paper"></article>

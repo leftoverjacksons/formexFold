@@ -31,7 +31,7 @@ function wrapGeometry({ width, height, depth, gap, sheet, tab, slot, side }) {
     ...[-d, 0, h, h+d].map(y => [front, y, right, y]),
     ...[0,h].map(y => [back, y, length, y])
   ];
-  return { w,h,d,tab,front,right,back,length,cap,breadth,notch,slot,side,outline,overlaps,folds };
+  return { w,h,d,tab,front,right,back,length,cap,breadth,bevel,inset,notch,slot,side,outline,overlaps,folds };
 }
 
 const mm = n => String(Number(n.toFixed(2)));

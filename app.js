@@ -1,6 +1,7 @@
 'use strict';
 const el = id => document.getElementById(id);
 const icons = {
+  pause:'M8 5v14M16 5v14', play:'M6 4l13 8-13 8z',
   book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
   download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   printer:'M6 8V3h12v5M6 17H2V9q0-1 1-1h18q1 0 1 1v8h-4M6 14h12v7H6zM18 11h.1',
@@ -69,34 +70,73 @@ function flatDrawing(g, width, height) {
   return svg+'</g>';
 }
 
-function foldedDrawing(g, width, height) {
-  // Orthographic projection. Each face is drawn only when its outside is visible.
-  const {w,h,d,slot,tab,side} = g;
-  const cy=Math.cos(yaw), sy=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
-  const s = zoom*Math.min((width-100)/Math.hypot(w,d),(height-155)/Math.hypot(w,h,d));
-  const project = ([x,y,z]) => [s*(cy*x-sy*z),s*(cp*y+sp*(sy*x+cy*z))];
-  const poly = (pts,fill) => `<polygon points="${pts.map(project).join(' ')}" fill="${fill}" stroke="#205849" stroke-width="1.4" stroke-linejoin="round"/>`;
-  const rect = (x1,y1,x2,y2,z) => [[x1,y1,z],[x2,y1,z],[x2,y2,z],[x1,y2,z]];
-  const X=w/2, Y=h/2, Z=d/2;
-  let svg = `<g transform="translate(${width/2+offsetX} ${height/2+offsetY})">`;
-  if (cy>=0) svg+=poly(rect(-X,-Y,X,Y,Z),'#c9ecde');
-  else {
-    svg+=poly(rect(-X,-Y,X,Y,-Z),'#c9ecde');
-    const b = Math.min(tab*.28,w*.1,2);
-    svg+=poly([[-X,-Y,-Z],[-X+tab,-Y+b,-Z],[-X+tab,Y-b,-Z],[-X,Y,-Z]],'#a4dfc9');
-    for(const sign of [-1,1]) svg+=poly([[-X,Y*sign,-Z],[X,Y*sign,-Z],[X-b,(Y-tab)*sign,-Z],[-X+b,(Y-tab)*sign,-Z]],'#b5e9d6');
-  }
-  const y = sp>0?-Y:Y;
-  svg+=poly([[-X,y,-Z],[X,y,-Z],[X,y,Z],[-X,y,Z]],'#e6fbf2');
-  const x = sy>0?X:-X;
-  svg+=poly([[x,-Y,-Z],[x,Y,-Z],[x,Y,Z],[x,-Y,Z]],'#80c8b1');
-  if(slot && (sy>0)===(side==='right')) {
-    const r=slot/2;
-    const arc=Array.from({length:17},(_,i)=>[x,Y-r-r*Math.sin(i*Math.PI/16),r*Math.cos(i*Math.PI/16)]);
-    svg+=poly([[x,Y,r],...arc,[x,Y,-r]],'#364b47');
-  }
-  return svg+'</g>';
+const progress = el('progress'), playback = el('playback');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const duration = 5600;
+let position = 1, frame = null, manualCamera = false;
+
+function foldingCamera() {
+  // Keep a hand-rotated view while scrubbing or resuming playback.
+  if (manualCamera) return;
+  const rear = -Math.PI + (model?.side==='left' ? .62 : -.62);
+  yaw = -2.58*ease(position,0,.40) + (rear+2.58)*ease(position,.58,1);
+  pitch = .46*ease(position,0,.25) + .22*ease(position,.54,.76) - .32*ease(position,.78,1);
 }
+
+function playbackControls() {
+  const playing = frame!==null;
+  const icon = playing?'pause':position===1?'reset':'play';
+  for (const i of playback.querySelectorAll('i')) i.hidden=i.dataset.icon!==icon;
+  const label=playing?'Pause':position===1?'Replay':'Play';
+  const span=playback.querySelector('span');
+  if (span.textContent!==label) span.textContent=label;
+  progress.value=Math.round(position*1000);
+  const step = position<.29?'Fold the sides':position<.525?'Close the back':
+    position<.64?'Overlap the seam':position<.76?'Fold inner flaps':
+    position<.895?'Cover the ends':position<1?'Fold end tabs':'Drag to rotate';
+  if (el('step').textContent!==step) el('step').textContent=step;
+  progress.setAttribute('aria-valuetext',position===1?'Fully folded':step+', '+Math.round(position*100)+'%');
+}
+
+function pauseFold() {
+  if (frame!==null) cancelAnimationFrame(frame);
+  frame=null;
+  playbackControls();
+}
+
+function playFold() {
+  if (!folded || !model || frame!==null) return;
+  if (position===1) {
+    position=0;
+    manualCamera=false;
+    zoom=1;
+    foldingCamera();
+    draw();
+  }
+  const start = performance.now()-position*duration;
+  function tick(now) {
+    position=Math.max(0,Math.min(1,(now-start)/duration));
+    frame=position<1 ? requestAnimationFrame(tick) : null;
+    foldingCamera();
+    drawing.innerHTML=foldedDrawing(model,viewport.clientWidth,viewport.clientHeight);
+  }
+  tick(performance.now());
+}
+
+function foldedDrawing(g,width,height) {
+  playbackControls();
+  return foldingScene(g,position,width,height,zoom,yaw,pitch);
+}
+
+playback.onclick=()=>frame===null?playFold():pauseFold();
+progress.oninput=()=>{
+  const next=progress.valueAsNumber/1000;
+  pauseFold();
+  position=next;
+  foldingCamera();
+  draw();
+};
+reducedMotion.onchange=()=>{ if (reducedMotion.matches && folded) resetView(); };
 
 function draw() {
   const width = viewport.clientWidth, height = viewport.clientHeight;
@@ -156,6 +196,8 @@ function update() {
   }
   el('error').hidden=!error;
   el('error').textContent=error;
+  playback.disabled=progress.disabled=!model;
+  if (!model) pauseFold();
   el('save').disabled=!model;
   el('print').disabled=!model;
   if(!model) el('paper').textContent=error;
@@ -167,19 +209,28 @@ function update() {
 
 function resetView() {
   zoom=1; offsetX=offsetY=0;
-  yaw=form.elements.side.value==='left'?-.62:.62; pitch=.36;
+  pauseFold();
+  position=1;
+  manualCamera=false;
+  foldingCamera();
   draw();
 }
 function changeView(value) {
   folded=value;
   el('folded').setAttribute('aria-pressed',String(value));
   el('flat').setAttribute('aria-pressed',String(!value));
-  el('dimensions').hidden=value;
+  el('dimensions').hidden=el('viewNote').hidden=value;
+  playback.hidden=el('timeline').hidden=!value;
   resetView();
+  if (folded && !reducedMotion.matches) playFold();
 }
 form.oninput=event=>{
-  if (event.target.name==='side') yaw*=-1;
   update();
+  if (folded && event.target.name==='side') {
+    manualCamera=false;
+    foldingCamera();
+    draw();
+  }
 };
 form.onsubmit=event=>event.preventDefault();
 form.onreset=()=>setTimeout(()=>{
@@ -218,6 +269,8 @@ el('out').onclick=()=>zoomBy(-.25);
 el('fit').onclick=el('percent').onclick=resetView;
 function move(dx,dy) {
   if(folded) {
+    if (frame!==null) pauseFold();
+    manualCamera=true;
     yaw-=dx*.012;
     pitch=Math.max(-1.55,Math.min(1.55,pitch+dy*.012));
   } else if(zoom>1) {
