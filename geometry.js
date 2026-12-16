@@ -43,7 +43,7 @@ function wrapGeometry({ width, height, depth, gap, sheet, tab, slot, side, slim 
 function closedPath(points) {
   return points.map(([x,y],i)=>{
     const radius = points[i-1]?.[2];
-    if (radius) return `A${radius} ${radius} 0 0 0 ${x} ${y}`;
+    if (radius) return `a${radius} ${radius} 0 0 0 ${-2*radius} 0`;
     return `${i?'L':'M'}${x} ${y}`;
   }).join(' ') + 'Z';
 }

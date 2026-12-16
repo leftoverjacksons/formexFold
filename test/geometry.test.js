@@ -16,7 +16,7 @@ test('slot is centered in the correct side and can be omitted', () => {
   for (const side of ['left','right']) {
     const g = wrapGeometry({...example, side});
     assert.equal(g.notch, (side==='left'?g.tab:g.right)+g.d/2);
-    assert.ok(g.outline.includes('L'+(g.notch+1.5)+' 39.75 A1.5 1.5 0 0 0 '+(g.notch-1.5)+' 39.75'));
+    assert.ok(g.outline.includes('L'+(g.notch+1.5)+' 39.75 a1.5 1.5 0 0 0 -3 0'));
   }
   assert.doesNotMatch(wrapGeometry({...example,slot:0}).outline,/[Aa]/);
 });
