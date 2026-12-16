@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Formex Fold · Battery wrap designer</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="geometry.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <h1><img src="mark.svg" width="35" height="36" alt="">Formex Fold</h1>
+      <span class="tagline">Battery wrap designer</span>
+      <nav aria-label="Template actions">
+        <button id="guide" class="plain"><i data-icon="book"></i>Fold guide</button>
+        <button id="save"><i data-icon="download"></i><span>Export SVG</span></button>
+        <button id="print" class="primary"><i data-icon="printer"></i>Print template</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <form id="parameters" class="card" autocomplete="off">
+      <section>
+        <div class="title">
+          <h2><i data-icon="battery"></i>Battery size</h2>
+          <button type="reset" class="plain" id="reset"><i data-icon="reset"></i>Reset</button>
+        </div>
+        <img class="battery" src="cell.svg" alt="Pouch cell with width W, height H including the terminal end, and thickness T">
+        <div class="trio">
+          <label>Width<span class="field"><input type="number" id="width" min="10" max="500" step=".01" value="34.5" required>mm</span></label>
+          <label>Height<span class="field"><input type="number" id="height" min="10" max="500" step=".01" value="40" required>mm</span></label>
+          <label>Thickness<span class="field"><input type="number" id="depth" min="1" max="100" step=".01" value="4" required>mm</span></label>
+        </div>
+      </section>
+      <section>
+        <h2><i data-icon="layers"></i>Wrap settings</h2>
+        <div class="row">
+          <label for="sheet">Sheet thickness</label>
+          <button type="button" class="hint" aria-label="About sheet thickness" data-help="Enter your actual sheet gauge. The pattern adds one gauge to each fold spacing as a first approximation."></button>
+          <span class="field"><input type="number" id="sheet" min=".01" max="3" step=".01" value="0.25" required>mm</span>
+        </div>
+        <div class="row">
+          <label for="gap">Clearance per side</label>
+          <button type="button" class="hint" aria-label="About clearance" data-help="Extra space on each face. Use the cell supplier’s swelling and tolerance data. The default is for mock-ups only."></button>
+          <span class="field"><input type="number" id="gap" min="0" max="30" step=".01" value="0.5" required>mm</span>
+        </div>
+        <div class="row">
+          <label for="tab">Tab overlap</label>
+          <button type="button" class="hint" aria-label="About tab overlap" data-help="Length of the side seam and both end tabs that fold onto the back."></button>
+          <span class="field"><input type="number" id="tab" min="1" max="50" step=".01" value="6" required>mm</span>
+        </div>
+      </section>
+      <section>
+        <div class="title">
+          <h2><i data-icon="wire"></i><label for="exit">Wire exit</label></h2>
+          <input type="checkbox" id="exit" role="switch" checked>
+        </div>
+        <fieldset id="opening">
+          <legend class="sr-only">Wire exit position and size</legend>
+          <div class="row">Exit side
+            <div class="choice">
+              <label><input type="radio" name="side" value="left">Left</label>
+              <label><input type="radio" name="side" value="right" checked>Right</label>
+            </div>
+          </div>
+          <div class="row">
+            <label for="slot">Opening width</label>
+            <button type="button" class="hint" aria-label="About opening width" data-help="A round-ended cutout at the bottom of the side panel. Its height equals its width. Check strain relief and edge clearance separately."></button>
+            <span class="field"><input type="number" id="slot" min=".5" max="100" step=".01" value="3" required>mm</span>
+          </div>
+        </fieldset>
+      </section>
+    </form>
+    <section class="card preview" aria-label="Wrap preview">
+      <div id="stage">
+        <div class="toolbar">
+          <div class="segmented">
+            <button id="flat" aria-pressed="true"><i data-icon="flat"></i>Flat pattern</button>
+            <button id="folded" aria-pressed="false"><i data-icon="cube"></i>Folded</button>
+          </div>
+          <button id="dimensions" aria-pressed="true"><i data-icon="ruler"></i>Dimensions</button>
+        </div>
+        <div id="viewport" tabindex="0" aria-label="Template view. Use arrow keys to pan or rotate and Home to reset.">
+          <svg id="drawing" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="zoom">
+          <button id="out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+          <button id="percent" title="Reset view">100%</button>
+          <button id="in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          <button id="fit" aria-label="Fit to view" title="Fit to view"><i data-icon="fit"></i></button>
+        </div>
+        <span id="viewNote">All dimensions in mm</span>
+        <div id="error" role="alert" hidden></div>
+      </div>
+      <footer>
+        <div class="key">
+          <span><b></b>Cut</span><span><b></b>Fold</span><span><b></b>Overlap</span>
+        </div>
+        <span id="spacing" hidden></span>
+        <div id="size" aria-live="polite"></div>
+      </footer>
+    </section>
+    <p class="notice"><i data-icon="info"></i><span><strong>Prototype only.</strong> Check fit with a dummy cell. A wrap alone doesn’t establish fire safety or product compliance.</span></p>
+  </main>
+  <dialog id="instructions" aria-labelledby="guideTitle">
+    <div class="title"><h2 id="guideTitle">Fold guide</h2><button id="close" class="plain" aria-label="Close"><i data-icon="close"></i></button></div>
+    <ol>
+      <li><strong>Check the measurements.</strong> Include the protection board, seals and insulation. Set the actual sheet gauge and allow for cell tolerances and swelling using the supplier’s data.</li>
+      <li><strong>Print on plain paper first.</strong> Use A4 or US Letter, portrait, actual size (100%). Turn off fit to page and browser headers. Measure the 50 mm line and the 20 mm square before cutting.</li>
+      <li><strong>Make a paper mock-up.</strong> Cut the solid outline, including the wire slot. Pre-fold the dashed lines. Keep blades and tools away from the cell.</li>
+      <li><strong>Wrap a dummy.</strong> With the printed side facing out, fold the sides around an inert block. Lay the narrow seam tab over the back. Fold the short back flaps in, then bring the longer front flaps over them and fold the end tabs onto the back. Use removable tape for the mock-up.</li>
+      <li><strong>Check before transferring.</strong> Verify bend allowances, tab buildup and wire clearance. Tape the paper to the sheet in the waste area and trace or cut on a mat. Remove paper and tape. Follow the sheet maker’s forming instructions.</li>
+    </ol>
+    <p>The model adds twice the clearance and one sheet thickness to each cell dimension. It omits bend radius, compression and extra layers at the seams. The folded view illustrates the exterior only.</p>
+    <p><strong>Safety.</strong> Never cut or crease against a cell. Have the applicable standard, exact material grade and thickness, seams, openings and finished assembly evaluated by a qualified compliance engineer. This template cannot predict thermal runaway containment.</p>
+  </dialog>
+  <article id="paper"></article>
+</body>
+</html>
